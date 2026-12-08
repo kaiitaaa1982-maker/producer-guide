@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>イメージ：複数の作品の仕上げ予定をまとめて見る</title>
+<!-- 完成イメージのモック（まだ実装していない）。データはすべて架空。
+     見た目: core docs/design/integrated-system-visual.md／画面の決まり: core docs/design/ui-guidelines.md と 会社ルート .agents/skills/ui-design-basics -->
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+.mc{max-width:1360px;margin:0 auto;padding:20px 24px 60px}
+.mc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.mc-head h1{font-size:26px}
+.image-note{border:1px dashed var(--ink);padding:4px 10px;font-weight:700}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.bar fieldset{border:0;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+.bar legend{font-size:13px;color:var(--sub);padding:0;margin-bottom:2px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ink);padding:6px 10px;min-height:40px;cursor:pointer;background:var(--paper)}
+.chip input{width:18px;height:18px;margin:0}
+.seg button{border:1px solid var(--ink);background:var(--paper);padding:8px 14px;min-height:40px;font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.alert{border:2px solid var(--red);padding:10px 14px;margin:12px 0}
+.alert strong.flag{background:var(--red);color:#fff;padding:2px 8px;margin-right:8px}
+.alert ul{margin:6px 0 0;padding-left:1.2em}
+.mark{display:inline-block;min-width:24px;text-align:center;font-weight:800;border:1px solid var(--ink);margin-right:4px;font-size:13px;line-height:20px}
+.mark.A{background:var(--ink);color:#fff}
+.mark.B{background:#fff;border:3px double var(--ink);line-height:16px}
+.mark.C{background:var(--paper)}
+/* 帯（ガント） */
+.gantt{overflow-x:auto;border:1px solid var(--ink)}
+.gantt table{margin:0;border-collapse:collapse;min-width:1180px;font-size:13px}
+.gantt th,.gantt td{border:1px solid var(--rule);padding:0;height:34px;text-align:center}
+.gantt th.name,.gantt td.name{text-align:left;padding:4px 8px;min-width:230px;position:sticky;left:0;background:var(--paper);z-index:1}
+.gantt tr.work td{background:var(--soft);font-weight:800;text-align:left;padding:4px 8px}
+.gantt th.d{width:30px;font-weight:400;line-height:1.2}
+.gantt th.d.we{color:var(--sub);background:#faf9f6}
+.gantt td.on{background:var(--ink)}
+.gantt td.on.B{background:repeating-linear-gradient(45deg,#fff 0 3px,#111 3px 5px)}
+.gantt td.on.C{background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}
+.gantt td.tent{background:repeating-linear-gradient(90deg,#fff 0 4px,#bbb 4px 6px)!important}
+.gantt td.clash{outline:3px solid var(--red);outline-offset:-3px}
+
+/* カレンダー */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);border-left:1px solid var(--rule);border-top:1px solid var(--rule)}
+.cal div{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);min-height:112px;padding:4px 6px;font-size:13px}
+.cal .wd{min-height:auto;background:var(--soft);text-align:center;font-weight:700}
+.cal .n{font-weight:700}
+.cal .e{display:block;border:1px solid var(--ink);padding:1px 4px;margin-top:3px;line-height:1.35;background:var(--paper)}
+.cal .e.clash{border:2px solid var(--red)}
+.cal .e small{color:var(--sub)}
+.legend{font-size:13px;color:var(--sub);display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.sw{display:inline-block;width:22px;height:12px;border:1px solid var(--ink)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="mc">
+<p style="margin:0 0 8px"><a href="../index.html#c2-future">使い方の手引きへ</a></p>
+  <div class="mc-head">
+    <div><p class="sub" style="margin:0">F05 ポストプロダクション</p><h1>仕上げ予定（すべての作品）</h1></div>
+    <span class="image-note">完成イメージ（まだ実装していません）</span>
+  </div>
+
+  <div class="bar">
+    <fieldset aria-label="表示する作品">
+      <legend>表示する作品</legend>
+      <label class="chip"><input type="checkbox" data-w="A" checked><span class="mark A">A</span>七月の標本室（架空）</label>
+      <label class="chip"><input type="checkbox" data-w="B" checked><span class="mark B">B</span>星降る丘でもう一度（架空）</label>
+      <label class="chip"><input type="checkbox" data-w="C" checked><span class="mark C">C</span>海霧のアーカイブ（架空）</label>
+    </fieldset>
+    <div class="seg" role="group" aria-label="見せ方">
+      <button type="button" aria-pressed="true" data-v="gantt">作品ごとの帯</button><button type="button" aria-pressed="false" data-v="cal">カレンダー</button>
+    </div>
+    <div class="seg" role="group" aria-label="月"><button type="button" aria-label="前月">‹</button><button type="button" aria-pressed="true">2027年1月</button><button type="button" aria-label="翌月">›</button></div>
+  </div>
+
+  <div class="alert" role="status">
+    <strong class="flag" id="clashcount">! 重なり</strong>同じ人・同じスタジオが、同じ日に2つの作品に入っています
+    <ul id="clashes"></ul>
+  </div>
+
+  <div id="gantt" class="gantt"></div>
+  <div id="cal" hidden></div>
+
+  <div class="legend">
+    <span><span class="sw" style="background:#111"></span>確定</span>
+    <span><span class="sw" style="background:repeating-linear-gradient(90deg,#fff 0 4px,#bbb 4px 6px)"></span>仮</span>
+    <span><span class="sw" style="outline:3px solid #b3261e;outline-offset:-3px"></span>重なり</span>
+    <span>作品の見分け: 札の A・B・C と、帯の A 黒の塗り／B 斜線／C 白抜き（色だけに頼らない）</span>
+  </div>
+</div>
+<script>
+// 架空の予定（作品ごとの仕上げ予定表から集める想定）
+const W={A:'七月の標本室（架空）',B:'星降る丘でもう一度（架空）',C:'海霧のアーカイブ（架空）'};
+const E=[
+ {w:'A',t:'オフライン編集',s:4,e:14,who:'架空の編集者 甲'},
+ {w:'A',t:'ピクチャーロック',s:15,e:15,who:'監督・プロデューサー'},
+ {w:'A',t:'グレーディング',s:18,e:22,who:'架空のカラリスト 乙',where:'架空グレーディング室'},
+ {w:'A',t:'MA',s:26,e:28,who:'架空の録音技師 丙',where:'架空MAスタジオ',tent:true},
+ {w:'B',t:'オフライン編集',s:6,e:20,who:'架空の編集者 丁'},
+ {w:'B',t:'関係者試写',s:21,e:21,who:'監督・プロデューサー'},
+ {w:'B',t:'VFX',s:22,e:29,who:'架空のVFX会社'},
+ {w:'C',t:'音楽録音',s:12,e:13,who:'架空の作曲家'},
+ {w:'C',t:'グレーディング',s:20,e:21,who:'架空のカラリスト 乙',where:'架空グレーディング室'},
+ {w:'C',t:'MA',s:27,e:29,who:'架空の録音技師 丙',where:'架空MAスタジオ'},
+];
+const WD=['日','月','火','水','木','金','土']; const first=5; // 2027-01-01 は金曜
+const dow=d=>(first+d-1)%7;
+// 重なり（同じ人か同じ場所が、同じ日に別の作品へ）
+const clash=new Set(), notes=[];
+for(let i=0;i<E.length;i++)for(let j=i+1;j<E.length;j++){const a=E[i],b=E[j];if(a.w===b.w)continue;
+ const key=(a.where&&a.where===b.where)?a.where:(a.who===b.who&&!/監督/.test(a.who)?a.who:null); if(!key)continue;
+ const s=Math.max(a.s,b.s),e=Math.min(a.e,b.e); if(s>e)continue;
+ for(let d=s;d<=e;d++){clash.add(i+':'+d);clash.add(j+':'+d);}
+ notes.push(`1/${s}〜1/${e}　${key}：${W[a.w]}「${a.t}」と ${W[b.w]}「${b.t}」`);}
+const uniq=[...new Set(notes)];document.getElementById("clashcount").textContent="! 重なり "+uniq.length;document.getElementById("clashes").innerHTML=uniq.map(n=>`<li>${n}</li>`).join('');
+const shown=()=>new Set([...document.querySelectorAll('[data-w]')].filter(c=>c.checked).map(c=>c.dataset.w));
+function gantt(){const sw=shown();let h='<table><thead><tr><th class="name" scope="col">作品・工程</th>';
+ for(let d=1;d<=31;d++)h+=`<th class="d ${dow(d)%6===0?'we':''}" scope="col">${d}<br>${WD[dow(d)]}</th>`;h+='</tr></thead><tbody>';
+ for(const w of Object.keys(W)){if(!sw.has(w))continue;h+=`<tr class="work"><td colspan="32"><span class="mark ${w}">${w}</span>${W[w]}</td></tr>`;
+  E.forEach((ev,i)=>{if(ev.w!==w)return;h+=`<tr><td class="name">${ev.t}${ev.tent?'（仮）':''}<br><small class="sub">${ev.where||ev.who}</small></td>`;
+   for(let d=1;d<=31;d++){const on=d>=ev.s&&d<=ev.e;const c=clash.has(i+':'+d);
+    h+=`<td class="${on?'on '+w:''} ${on&&ev.tent?'tent':''} ${on&&c?'clash':''}" ${on?`title="${ev.t} 1/${d}${c?' 重なり':''}"`:''}>${on&&c?'<span class="sr" style="position:absolute;left:-9999px">重なり</span>':''}</td>`;}
+   h+='</tr>';});}
+ document.getElementById('gantt').innerHTML=h+'</tbody></table>';}
+function cal(){const sw=shown();let h='<div class="cal">'+WD.map(x=>`<div class="wd">${x}</div>`).join('');
+ for(let i=0;i<first;i++)h+='<div></div>';
+ for(let d=1;d<=31;d++){h+=`<div><span class="n">${d}</span>`;E.forEach((ev,i)=>{if(!sw.has(ev.w)||d<ev.s||d>ev.e)return;const c=clash.has(i+':'+d);
+   h+=`<span class="e ${c?'clash':''}"><span class="mark ${ev.w}">${ev.w}</span>${ev.t}${ev.tent?'（仮）':''}${c?' <strong style="color:#b3261e">! 重なり</strong>':''}<br><small>${ev.where||ev.who}</small></span>`;});h+='</div>';}
+ document.getElementById('cal').innerHTML=h+'</div>';}
+function draw(){gantt();cal();}
+document.querySelectorAll('[data-w]').forEach(c=>c.addEventListener('change',draw));
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ document.getElementById('gantt').hidden=b.dataset.v!=='gantt';document.getElementById('cal').hidden=b.dataset.v!=='cal';}));
+draw();
+</script>
+</body>
+</html>

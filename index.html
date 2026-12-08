@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>映画の基幹システム 使い方の手引き（予算・請求・出金／ポスプロ／台本から予算へ）</title>
+<!-- 先輩プロデューサー向けの手引き。画面のデータはすべて架空。
+     見た目: core docs/design/integrated-system-visual.md／画面の決まり: core docs/design/ui-guidelines.md と 会社ルート .agents/skills/ui-design-basics -->
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div>
+    <p class="sub" style="margin:0"><span class="mark">ON</span>OpeningNight　映画の基幹システム</p>
+    <h1>使い方の手引き</h1>
+  </div>
+  <p class="sub" style="margin:0">2026年12月時点</p>
+</header>
+
+<div class="box soft">
+  <p style="margin-top:0"><b>この手引きで分かること</b></p>
+  <ol style="margin:0">
+    <li>予算書・請求・仮払い・出金を、案件ごとの台帳で追う方法と、データの扱い方</li>
+    <li>ポスプロの仕上げ予定表の見え方・新しい予定の登録・更新と、複数の作品をまとめて見るカレンダーのイメージ</li>
+    <li>台本からロケ香盤、予算書のブレストまでの流れと、データ化（JSON）の仕組み・完成予想図</li>
+  </ol>
+  <p style="margin-bottom:0" class="sub">画面のデータはすべて架空です。<span class="tag image">イメージ</span>の印がある所は、まだ作っていない画面です。</p>
+</div>
+
+<h2 id="video">動画（7分27秒）</h2>
+<p id="video-link"><a class="btn main" href="#" data-video>動画を開く</a></p>
+<table>
+<thead><tr><th>時間</th><th>内容</th></tr></thead>
+<tbody>
+<tr><td class="num">0:07</td><td><a href="#c1">第1章　予算・請求・出金</a></td></tr>
+<tr><td class="num">2:55</td><td><a href="#c2">第2章　ポスプロの予定表</a></td></tr>
+<tr><td class="num">4:53</td><td><a href="#c2-future">第2章　複数作品のカレンダー</a> <span class="tag image">イメージ</span></td></tr>
+<tr><td class="num">5:20</td><td><a href="#c3">第3章　台本 → ロケ香盤 → 予算書</a></td></tr>
+<tr><td class="num">6:43</td><td><a href="#c3-json">第3章　データ化（JSON）の仕組みと完成予想図</a></td></tr>
+</tbody>
+</table>
+
+<nav class="toc" aria-label="目次">
+<h2>目次</h2>
+<ol>
+  <li><a href="#c1">予算・請求・出金</a>
+    <ol><li><a href="#c1-budget">予算書</a></li><li><a href="#c1-ledger">台帳（請求・支払確認）</a></li><li><a href="#c1-invoice">請求書を登録する</a></li><li><a href="#c1-advance">仮払いを精算する</a></li><li><a href="#c1-payment">出金を確かめる</a></li><li><a href="#c1-billing">発注元への請求と入金</a></li><li><a href="#c1-data">データの扱い方</a></li></ol></li>
+  <li><a href="#c2">ポスプロの予定表</a>
+    <ol><li><a href="#c2-view">見え方</a></li><li><a href="#c2-new">新しい予定を登録する</a></li><li><a href="#c2-edit">予定を更新する</a></li><li><a href="#c2-proposal">資料から起こした修正案を反映する</a></li><li><a href="#c2-future">複数の作品をまとめて見る（イメージ）</a></li></ol></li>
+  <li><a href="#c3">台本 → ロケ香盤 → 予算書</a>
+    <ol><li><a href="#c3-kouban">ロケ香盤</a></li><li><a href="#c3-brainstorm">予算のブレスト</a></li><li><a href="#c3-json">データ化（JSON）の仕組み</a></li><li><a href="#c3-future">完成予想図（イメージ）</a></li></ol></li>
+</ol>
+</nav>
+
+<!-- ───────── 第1章 ───────── -->
+<h2 id="c1">第1章　予算・請求・出金</h2>
+<p>案件ごとに、<b>予算書 → 請求 → 仮払いの精算 → 出金</b> を1枚の台帳で追います。原本（請求書・精算書）が揃う前でも、額を入れて先へ進められます。</p>
+
+<h3 id="c1-budget">1. 予算書（F01 企画 › 予算書）</h3>
+<ol class="steps">
+  <li>左のメニューで <b>F01 企画 › 予算書</b> を開きます。案件ごとに、確定した版・下書き・総合計・状態（未着手・下書き・確定）が並びます。</li>
+  <li>案件を押すと、その案件の予算書が開きます。<b>予算書（xlsx）を置く</b> で Excel を置くと読み取り、版（rev1・rev2…）として残します。</li>
+  <li>中身を確かめて <b>確定する</b> と、その版が台帳の基準になります。前の版は消えません。</li>
+</ol>
+<div class="cols">
+  <figure><img src="img/c1-01-budget-list.png" alt="予算書の一覧。案件ごとに確定・下書き・総合計・状態が並ぶ" loading="lazy"><figcaption>予算書の一覧</figcaption></figure>
+  <figure><img src="img/c1-02-budget-book.png" alt="案件の予算書。確定 rev1 と区分ごとの小計" loading="lazy"><figcaption>案件の予算書（確定 rev1）</figcaption></figure>
+</div>
+
+<h3 id="c1-ledger">2. 台帳（F02 プロデュース管理 › 請求・支払確認）</h3>
+<ol class="steps">
+  <li><b>F02 プロデュース管理 › 請求・支払確認</b> に、台帳のある案件と「気をつけること」（金額未確認の請求・丸めた額・原本なし）が並びます。</li>
+  <li>案件名を押すと台帳が開きます。上の <b>制作予算表</b> は、予算書の確定版の総合計と、区分ごとの予算・請求・出金済み・残りです。</li>
+  <li>その下の3つの数字が <b>制作予算・支払確認済み・未払残</b> です。請求を選ぶと、右に出金の内訳（予定・完了）と請求書の原本の有無が出ます。</li>
+  <li>請求を入れると、出金が足りない分は自動で「予定」の行になります（請求＝出金予定）。</li>
+</ol>
+<div class="cols">
+  <figure><img src="img/c1-03-ledgers.png" alt="台帳のある案件の一覧と、気をつけること" loading="lazy"><figcaption>請求・支払確認の一覧</figcaption></figure>
+  <figure><img src="img/c1-04-ledger-top.png" alt="台帳の上の制作予算表と区分ごとの消化" loading="lazy"><figcaption>台帳の制作予算表</figcaption></figure>
+</div>
+<figure><img src="img/c1-05-invoice-detail.png" alt="請求の一覧と、選んだ請求の出金内訳" loading="lazy"><figcaption>請求を選ぶと、出金の内訳と原本の有無が出る</figcaption></figure>
+
+<h3 id="c1-invoice">3. 請求書を登録する</h3>
+<ol class="steps">
+  <li>台帳の上の <b>請求書を登録</b> を押します。</li>
+  <li>原本（PDF・JPEG・PNG、5MB まで）は任意です。置くと保管して読み取ります。</li>
+  <li><b>費目・発注先</b>（台帳の予算行）を選び、受領日・支払期日・税抜額・税額を入れます。</li>
+  <li><b>確認して保存</b> で保存します。保存のたびに台帳の版が1つ進み、前の版は残ります。</li>
+</ol>
+<figure><img src="img/c1-06-invoice-form.png" alt="請求書の登録の画面。原本の選択、管理No、受領日、支払期日、税抜額、税額" loading="lazy"><figcaption>請求書の登録</figcaption></figure>
+
+<h3 id="c1-advance">4. 仮払いを精算する</h3>
+<ol class="steps">
+  <li>台帳の <b>仮払いを登録</b>（入れた仮払いは「仮払い」の欄の <b>精算を入れる</b>）を押します。</li>
+  <li>渡した相手・日・額と、精算書の件名を入れます。精算書の原本も置けます。</li>
+  <li><b>精算の行</b> に、精算書の行ごとに予算行・使った日・税抜額・税額・内容を入れます。使い残しは <b>戻った額</b> に入れます。</li>
+  <li>正確な額が打てないときは、<b>金額の確かさ</b> を「丸め」にして入れます。原本が届いたら「確定」に直します。</li>
+</ol>
+<figure><img src="img/c1-07-advance.png" alt="仮払いの登録・精算。精算の行と金額の確かさ" loading="lazy"><figcaption>仮払いの精算</figcaption></figure>
+
+<h3 id="c1-payment">5. 出金を確かめる</h3>
+<ol class="steps">
+  <li>請求を選び、出金の「予定」の行の <b>事務メールを照合</b> を押します。</li>
+  <li>事務からの支払いの連絡（件名・リンク）を入れて照らすと「支払確認済み」になります。予定どおりなら <b>予定どおり支払済にする</b> で、日付・額・支払先が埋まります。</li>
+  <li><b>Excel帳票を出力</b> で、予算表・請求管理表・出金表・仮払い精算・案件合計の5シートの Excel を出せます。</li>
+</ol>
+<figure><img src="img/c1-08-mail.png" alt="事務メールを照合する画面" loading="lazy"><figcaption>事務メールとの照合</figcaption></figure>
+
+<h3 id="c1-billing">6. 発注元への請求と入金（F07 販売管理 › 請求・入金）</h3>
+<p>受け取る側のお金は <b>F07 販売管理 › 請求・入金</b> で扱います。発注元への請求と、入金の消し込みをします。</p>
+<figure><img src="img/c1-09-billing.png" alt="請求と入金の状況" loading="lazy"><figcaption>請求・入金</figcaption></figure>
+
+<h3 id="c1-data">7. データの扱い方</h3>
+<table>
+<thead><tr><th>決まり</th><th>理由</th></tr></thead>
+<tbody>
+<tr><td>原本（請求書・精算書・領収書）は、置いたまま書き換えない</td><td>後から「何を根拠に入れたか」を確かめられるようにするため</td></tr>
+<tr><td>わからない額は「金額未確認」、正確に打てない額は「丸め」と印を付けて入れる</td><td>推測で埋めた数字は、後から推測だったと分からなくなるため。印があれば一覧に件数で残る</td></tr>
+<tr><td>金額・日付は基幹システムを正とし、Excel やメモに写して管理しない</td><td>写しは必ずずれるため。人に渡すときは「Excel帳票を出力」を使う</td></tr>
+<tr><td>保存は追記。直すと新しい版になり、前の版は残る</td><td>誰がいつ何を変えたかを残すため</td></tr>
+<tr><td>AI は台帳を読めるが、台帳への書き込みと原本の閲覧はできない</td><td>お金と原本に触れるのは人の手だけにするため</td></tr>
+</tbody>
+</table>
+
+<!-- ───────── 第2章 ───────── -->
+<h2 id="c2">第2章　ポスプロの予定表</h2>
+
+<h3 id="c2-view">1. 見え方（F05 ポストプロダクション › ポスプロ）</h3>
+<ol class="steps">
+  <li><b>F05 ポストプロダクション › ポスプロ</b> で作品を押して開きます。タブは ホーム・仕上げ予定表・修正案・工程・動画とメモ・納品物 です。</li>
+  <li><b>仕上げ予定表</b> のタブで、表示する月を選びます。見せ方は3つです。
+    <ul>
+      <li><b>ガントチャート</b>：工程ごとの帯で、いつ・何が並んでいるかを見る</li>
+      <li><b>配布用の表</b>：スタッフに配る形。<b>この月から3か月をExcel出力</b> でそのまま渡せる</li>
+      <li><b>カレンダー</b>：日ごとに見る。「（仮）」の付いた予定は仮のまま</li>
+    </ul></li>
+</ol>
+<div class="cols">
+  <figure><img src="img/c2-01-gantt.png" alt="仕上げ予定表のガントチャート" loading="lazy"><figcaption>ガントチャート</figcaption></figure>
+  <figure><img src="img/c2-02-sheet.png" alt="仕上げ予定表の配布用の表" loading="lazy"><figcaption>配布用の表</figcaption></figure>
+</div>
+<figure><img src="img/c2-03-calendar.png" alt="仕上げ予定表のカレンダー" loading="lazy"><figcaption>カレンダー</figcaption></figure>
+
+<h3 id="c2-new">2. 新しい予定を登録する</h3>
+<ol class="steps">
+  <li>カレンダーで、日付の <b>＋</b> を押します。</li>
+  <li><b>活動内容・参加者</b>（複数名は「、」で区切る）<b>・開始日・終了日</b> を入れます。</li>
+  <li>日ごとに <b>この日は仮予定</b> と <b>この日の備考</b> を付けられます（対象の日は「備考・仮指定の対象日」で選ぶ）。</li>
+  <li><b>保存</b> すると、カレンダーとガントチャートに入ります。</li>
+</ol>
+<figure><img src="img/c2-04-new.png" alt="予定を追加するダイアログ" loading="lazy"><figcaption>予定を追加</figcaption></figure>
+
+<h3 id="c2-edit">3. 予定を更新する</h3>
+<ol class="steps">
+  <li>カレンダーの予定を押して開きます。</li>
+  <li>日付・参加者・仮・備考を直して <b>保存</b> します。前の版は残ります。</li>
+  <li>仮の日を確かめたら、<b>仮の N 日をすべて外す</b> で一度に外せます。</li>
+</ol>
+<figure><img src="img/c2-05-edit.png" alt="予定を編集するダイアログ" loading="lazy"><figcaption>予定を編集</figcaption></figure>
+
+<h3 id="c2-proposal">4. 資料から起こした修正案を反映する</h3>
+<ol class="steps">
+  <li>スケジュールの資料（Excel・PDF・写真）を AI に渡すと、AI が <b>修正案</b> を起こします。AI が書くのは修正案だけで、予定表は変えません。</li>
+  <li><b>修正案</b> のタブで、いまの予定表との差（変更・追加・! 要確認・資料に無い・同じ）を見ます。</li>
+  <li>予定ごとに <b>採用する</b> か <b>見送る</b> を選びます。日が読めない予定は、<b>日を選ぶ</b> まで採用できません。</li>
+  <li><b>N 件を反映する</b> を押すと、採用した予定が「仮」で予定表に入ります。確かめたら、予定を開いて仮を外します。</li>
+</ol>
+<figure><img src="img/c2-06-proposal.png" alt="仕上げ予定の修正案。前回との差と、採用する・見送るの選択" loading="lazy"><figcaption>仕上げ予定の修正案</figcaption></figure>
+
+<h3 id="c2-future">5. 複数の作品をまとめて見る <span class="tag image">イメージ</span></h3>
+<div class="box red"><b>まだ実装していません。</b>今後こうなる、という完成イメージです。</div>
+<ul>
+  <li>すべての作品の仕上げ予定を1枚にまとめ、<b>作品ごとの帯</b> と <b>カレンダー</b> を切り替えて見ます。</li>
+  <li>同じ人・同じスタジオが同じ日に2つの作品に入っていると、<b>! 重なり</b> で知らせます。</li>
+  <li>作品は A・B・C の札と帯の模様で見分けます（色だけに頼らない）。表示する作品はチェックで選びます。</li>
+</ul>
+<p><a class="btn" href="mocks/multi-project-calendar.html">イメージの画面を開く（触れます）</a></p>
+<figure><img src="img/c2-07-multi-gantt.png" alt="イメージ：複数作品の仕上げ予定を作品ごとの帯で見る" loading="lazy"><figcaption><span class="tag image">イメージ</span>作品ごとの帯</figcaption></figure>
+<figure><img src="img/c2-08-multi-calendar.png" alt="イメージ：複数作品の仕上げ予定をカレンダーで見る" loading="lazy"><figcaption><span class="tag image">イメージ</span>カレンダー</figcaption></figure>
+
+<!-- ───────── 第3章 ───────── -->
+<h2 id="c3">第3章　台本 → ロケ香盤 → 予算書</h2>
+<p>台本を JSON にしてシーンを数え、予算書の行と組み合わせて、撮影の組み方と予算の案をブレストします。予算書そのものは、ブレストでは変わりません。</p>
+
+<h3 id="c3-kouban">1. ロケ香盤（F03 プリプロダクション › ロケ香盤）</h3>
+<ol class="steps">
+  <li><b>F03 プリプロダクション › ロケ香盤</b> で作品を選びます。上で <b>稿</b>（第1稿・第2稿…）を選びます。</li>
+  <li><b>一覧</b>：台本の JSON から読んだシーン（S#・場所・昼夜・役・小道具）。昼夜・役で絞れます。</li>
+  <li><b>稿の比べ</b>：稿が変わったとき、増えた・減った・変わったシーン。</li>
+  <li><b>見通し</b>：予算書の確定版に、台本から数えた量（撮影日数・ロケ地の数など）を当てた見込み。</li>
+</ol>
+<div class="cols">
+  <figure><img src="img/c3-01-scenes.png" alt="ロケ香盤の一覧" loading="lazy"><figcaption>ロケ香盤の一覧</figcaption></figure>
+  <figure><img src="img/c3-02-outlook.png" alt="ロケ香盤の見通し" loading="lazy"><figcaption>見通し</figcaption></figure>
+</div>
+
+<h3 id="c3-brainstorm">2. 予算のブレスト</h3>
+<ol class="steps">
+  <li><b>予算のブレスト</b> のタブの上の帯に、予算書の合計・案の合計・見込み・予算書との差・予備費の残りが出ます。</li>
+  <li><b>撮影の組み方</b> の表で、シーンの束ね（場所×昼夜）を撮影日（1日目・2日目…）に置くと、撮影日数（案）と見込みがその場で変わります。<b>いま動いた数</b> に、変わった金額と量が出ます。</li>
+  <li><b>予算の行</b> の表で、単価・数量・額を入れ替えて試せます。</li>
+  <li>名前とねらいを付けて <b>撮影の組み方を案として保存</b>・<b>予算を案として保存</b>。上書きせず、案3・案4…と足されます。</li>
+  <li><b>撮影の組み方</b>・<b>予算の案</b> の選択で、保存した案をいつでも開き直して比べられます。</li>
+</ol>
+<div class="cols">
+  <figure><img src="img/c3-03-brainstorm.png" alt="予算のブレストの帯と前提" loading="lazy"><figcaption>予算のブレスト</figcaption></figure>
+  <figure><img src="img/c3-04-moved.png" alt="束ねを撮影日に置いたあと、いま動いた数が出る" loading="lazy"><figcaption>撮影日に置くと「いま動いた数」が出る</figcaption></figure>
+</div>
+<figure><img src="img/c3-05-plan2.png" alt="保存した予算の案2を開くと、予備費を超えると出る" loading="lazy"><figcaption>保存した案を開く（例：予算の案2は「予備費を超える」）</figcaption></figure>
+
+<h3 id="c3-json">3. データ化（JSON）の仕組み</h3>
+<p>台本と日々スケは、AI が決まった形の JSON に起こして基幹システムに入れます。予算書は Excel をシステムが読み取り、確定する前の数字を「予算書の行」の JSON でも持ちます（こちらはシステムへは入れず、照らすために使います）。どの JSON も、拠点の PC の版（外へ出さない git）とドライブの控えの二重で残します。予算書の行は、1時間ごとに予算書の確定版と照らします。過去の版はいつでも戻せます。</p>
+<p><a class="btn" href="mocks/script-to-budget.html">仕組みの図を開く</a></p>
+<figure><img src="img/c3-06-json-now.png" alt="台本・日々スケ・予算書から JSON、基幹システムへの流れの図" loading="lazy"><figcaption>いまの仕組み</figcaption></figure>
+<table>
+<thead><tr><th>部分</th><th>状態</th></tr></thead>
+<tbody>
+<tr><td>台本・日々スケを JSON に起こして取り込む</td><td><span class="tag">実装済み</span></td></tr>
+<tr><td>予算書の行の JSON（確定する前の数字）を確かめ、版で残し、システムの予算書と照らす（システムへは入れない）</td><td><span class="tag">実装済み</span></td></tr>
+<tr><td>予算のブレスト（撮影日に置く・行を入れ替える・案を保存する）</td><td><span class="tag">実装済み</span></td></tr>
+<tr><td>JSON の版の保管・ドライブの控え・予算書との照合の道具</td><td><span class="tag">実装済み</span></td></tr>
+<tr><td>ほかの PC の AI から拠点の PC へ保存する道</td><td><span class="tag">設定待ち</span>道具はできていて、拠点の PC の設定が残っています</td></tr>
+</tbody>
+</table>
+
+<h3 id="c3-future">4. 完成予想図 <span class="tag image">イメージ</span></h3>
+<div class="box red"><b>まだ実装していません。</b>貯めた JSON の版を、予算書のブレストの材料にする姿です。</div>
+<ul>
+  <li><b>振り返る</b>：予算書の版・台本の稿が、いつ・どの資料で・何が変わったかを年表で見て、区分ごとの差と理由を並べる。前の版の組み方を案として開き直す</li>
+  <li><b>比べる</b>：撮影日数・ロケ地の数が近い過去の作品の予算書の行と並べ、費目ごとの相場の幅と今回の案の位置を見る</li>
+  <li><b>AI の案</b>：「撮影日を1日減らす」などの案を AI が起こし、採用するかは人が決める</li>
+</ul>
+<figure><img src="img/c3-07-json-future.png" alt="イメージ：予算書の版を振り返る画面。版を選ぶと区分ごとの差と理由が並ぶ" loading="lazy"><figcaption><span class="tag image">イメージ</span>予算書の版を振り返る画面</figcaption></figure>
+
+<footer>
+  <p>画面のデータはすべて架空です。<span class="tag image">イメージ</span>の印がある所は、まだ作っていない画面です。</p>
+  <p>質問・わかりにくかった所は、気軽に聞いてください。</p>
+</footer>
+</div>
+<script>
+// 動画はドライブに置き、リンクをここに入れる。空のあいだは「別にお送りします」と出す。
+const VIDEO_URL = '';
+const a = document.querySelector('[data-video]');
+if (VIDEO_URL) { a.href = VIDEO_URL; a.target = '_blank'; a.rel = 'noopener'; }
+else { document.getElementById('video-link').innerHTML = '<span class="box soft" style="display:inline-block;margin:0">動画のリンクは別にお送りします</span>'; }
+</script>
+</body>
+</html>

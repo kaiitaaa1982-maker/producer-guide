@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台本からロケ香盤・予算書へ：データ化（JSON）の仕組みと完成予想図</title>
+<!-- 仕組みの図と完成イメージ。データはすべて架空。
+     見た目: core docs/design/integrated-system-visual.md／画面の決まり: core docs/design/ui-guidelines.md と 会社ルート .agents/skills/ui-design-basics -->
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:0;align-items:stretch;margin:16px 0}
+.flow .st{border:1px solid var(--ink);padding:10px 12px;background:var(--paper);position:relative;font-size:15px;line-height:1.55}
+.flow .st b{display:block;font-size:16px}
+.flow .st small{color:var(--sub)}
+.flow .ar{display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800}
+.lane{display:grid;grid-template-columns:150px 1fr 36px 1fr 36px 1fr;align-items:stretch;margin:10px 0}
+.lane .lb{font-weight:800;padding:10px 8px;background:var(--soft);border:1px solid var(--rule)}
+.lane .st{border:1px solid var(--ink);padding:8px 12px;font-size:15px;line-height:1.55}
+.lane .st small{color:var(--sub);display:block}
+.lane .ar{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+.store{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin:12px 0}
+.store .st{border:1px solid var(--ink);padding:10px 12px}
+.store .st h4{margin:0 0 4px;font-size:16px}
+.future .st{border-style:dashed}
+.tl{display:flex;gap:0;overflow-x:auto;border:1px solid var(--ink);margin:12px 0}
+.tl button{flex:1;min-width:150px;border:0;border-right:1px solid var(--rule);background:var(--paper);padding:10px;text-align:left;font:inherit;cursor:pointer;min-height:64px}
+.tl button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.tl small{display:block;opacity:.8}
+.diffpos{font-weight:700}
+.diffneg{font-weight:700}
+@media (max-width:860px){.lane{grid-template-columns:1fr}.lane .ar{transform:rotate(90deg);height:28px}.store{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<p style="margin:0 0 8px"><a href="../index.html#c3-json">使い方の手引きへ</a></p>
+<header class="top"><div><p class="sub" style="margin:0">第3章の図</p><h1>台本 → ロケ香盤 → 予算書：データ化（JSON）の仕組み</h1></div></header>
+
+<h2 id="now">いまの仕組み <span class="tag">実装済み</span></h2>
+<p>台本と日々スケは、AI が決まった形の JSON に起こして基幹システムに入れます。予算書は Excel をシステムが読み取り、確定する前の数字を「予算書の行」の JSON でも持って、システムの版と照らし続けます。どの JSON も版つきで保管します。</p>
+
+<div class="lane"><div class="lb">台本</div>
+  <div class="st"><b>台本の PDF</b><small>稿ごと（第1稿・第2稿…）</small></div><div class="ar" aria-hidden="true">→</div>
+  <div class="st"><b>シーンの JSON</b><small>S#・場所・昼夜・頁・役・あらすじ</small></div><div class="ar" aria-hidden="true">→</div>
+  <div class="st"><b>ロケ香盤</b><small>シーン一覧・稿の比べ・見通し</small></div></div>
+<div class="lane"><div class="lb">日々スケ</div>
+  <div class="st"><b>日々スケの PDF</b><small>撮影日ごと</small></div><div class="ar" aria-hidden="true">→</div>
+  <div class="st"><b>日々スケの JSON</b><small>言語 call-sheet/1</small></div><div class="ar" aria-hidden="true">→</div>
+  <div class="st"><b>香盤・日々スケ</b><small>撮影日・ロケ地・出演</small></div></div>
+<div class="lane"><div class="lb">予算書</div>
+  <div class="st"><b>予算書の Excel</b><small>版ごと（第1版・第2版…）</small></div><div class="ar" aria-hidden="true">→</div>
+  <div class="st"><b>予算書（版）と予算のブレスト</b><small>Excel をシステムが読み取る。撮影の組み方の案・予算の案</small></div><div class="ar" aria-hidden="true">⇔</div>
+  <div class="st"><b>予算書の行の JSON</b><small>確定する前の数字（言語 budget-lines/1）。システムへは入れず、システムの版と照らす</small></div></div>
+
+<h3>保管：消しても上書きしても戻せる二重の保管</h3>
+<div class="store">
+  <div class="st"><h4>1. 拠点の PC の版</h4>ミニ PC の中だけの git に、保存するたびに1版を残します。外へは送りません（GitHub につながない）。</div>
+  <div class="st"><h4>2. ドライブの控え</h4>作品のフォルダ <code>F04-08_データ化/</code> に、日時つきの名前で新しく置きます（上書きしない）。そこから R2 へも上がります。</div>
+  <div class="st"><h4>3. 照合</h4>1時間ごとに、予算書の行の JSON とシステムの予算書の確定版を照らします。結果は <code>_照合/日付.txt</code>（数と欄の名前だけ。金額は書かない）。</div>
+</div>
+<table>
+<thead><tr><th>部分</th><th>状態</th></tr></thead>
+<tbody>
+<tr><td>台本・日々スケを JSON に起こして取り込む</td><td><span class="tag">実装済み</span></td></tr>
+<tr><td>予算書の行の JSON（確定する前の数字）を確かめ、版で残し、システムの予算書と照らす（システムへは入れない）</td><td><span class="tag">実装済み</span></td></tr>
+<tr><td>予算のブレスト（束ねを撮影日に置く・予算の行を入れ替える・案を保存する。予算書そのものは変えない）</td><td><span class="tag">実装済み</span></td></tr>
+<tr><td>JSON の版の保管・ドライブの控え・予算書との照合の道具</td><td><span class="tag">実装済み</span></td></tr>
+<tr><td>Mac・ノート PC の AI からミニ PC へ保存する道（SSH の門番・網の絞り）</td><td><span class="tag">設定待ち</span> 道具はできていて、拠点の PC の設定は代表が行います</td></tr>
+</tbody></table>
+
+<h2 id="future">完成予想図 <span class="tag image">イメージ</span></h2>
+<p>貯めた JSON の版を、予算書のブレストの材料にします。ここから下は、まだ作っていない画面のイメージです。</p>
+
+<div class="lane future"><div class="lb">振り返る</div>
+  <div class="st"><b>版の年表</b><small>予算書の版・台本の稿が、いつ・どの資料で・何が変わったか</small></div><div class="ar" aria-hidden="true">→</div>
+  <div class="st"><b>差の表</b><small>区分ごとに、前の版との増減と理由のメモ</small></div><div class="ar" aria-hidden="true">→</div>
+  <div class="st"><b>ブレストへ戻す</b><small>「第1版の宿泊の組み方に戻したら」を案として開く</small></div></div>
+<div class="lane future"><div class="lb">比べる</div>
+  <div class="st"><b>過去の作品</b><small>撮影日数・ロケ地の数が近い作品の予算書の行</small></div><div class="ar" aria-hidden="true">→</div>
+  <div class="st"><b>相場の帯</b><small>費目ごとに、過去の作品の幅と今回の案の位置</small></div><div class="ar" aria-hidden="true">→</div>
+  <div class="st"><b>AI の案</b><small>「撮影日を1日減らす」などの案を AI が起こし、採用するかは人が決める</small></div></div>
+
+<h3>イメージ：予算書の版を振り返る画面</h3>
+<div class="box" aria-label="完成イメージの画面">
+  <p style="margin-top:0"><span class="tag image">イメージ</span><b>星降る丘でもう一度（架空）</b>　予算書の行の版</p>
+  <div class="tl" role="group" aria-label="比べる版">
+    <button type="button" aria-pressed="false" data-v="0">第1版<small>2026-11-20　企画の段階</small></button>
+    <button type="button" aria-pressed="false" data-v="1">第2版<small>2026-12-02　第2稿を反映</small></button>
+    <button type="button" aria-pressed="true" data-v="2">ブレスト 案2<small>2026-12-07　6日でゆとり</small></button>
+  </div>
+  <table>
+  <thead><tr><th>区分</th><th class="num">比べる元</th><th class="num">選んだ版</th><th class="num">差</th><th>変わった理由（メモ）</th></tr></thead>
+  <tbody id="diff"></tbody>
+  </table>
+  <p class="sub" style="margin-bottom:0">金額はすべて架空です。</p>
+</div>
+</div>
+<script>
+// 架空の数字（区分ごとの合計、円）
+const V=[
+ {'B 俳優費':4200000,'D スタッフ費':4800000,'E 製作準備費':900000,'G ロケ費':2100000,'H 宿泊・食事':1500000},
+ {'B 俳優費':4242000,'D スタッフ費':4890000,'E 製作準備費':860000,'G ロケ費':2300000,'H 宿泊・食事':1620000},
+ {'B 俳優費':4242000,'D スタッフ費':5290000,'E 製作準備費':860000,'G ロケ費':2450000,'H 宿泊・食事':1380000},
+];
+const WHY=[{},{'B 俳優費':'第2稿でエキストラが増えた','G ロケ費':'ロケ地が1か所増えた','H 宿泊・食事':'撮影日数が5日に'},
+ {'D スタッフ費':'撮影日を6日に（1日ゆとり）','G ロケ費':'6日目の駐車場','H 宿泊・食事':'宿泊を減らし、日帰りの日を増やす'}];
+const yen=n=>n.toLocaleString('ja-JP');
+function draw(i){const base=V[Math.max(0,i-1)],cur=V[i];let h='';
+ for(const k of Object.keys(cur)){const d=cur[k]-base[k];
+  h+=`<tr><td>${k}</td><td class="num">${yen(base[k])}</td><td class="num">${yen(cur[k])}</td><td class="num ${d<0?'diffneg':d>0?'diffpos':''}">${d===0?'—':(d>0?'+':'−')+yen(Math.abs(d))}</td><td>${(WHY[i]||{})[k]||''}</td></tr>`;}
+ document.getElementById('diff').innerHTML=h;
+ document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==i));}
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>draw(+b.dataset.v)));
+draw(2);
+</script>
+</body>
+</html>
